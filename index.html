@@ -21,13 +21,13 @@
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div class="flex items-center justify-between">
         <div>
-          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">3D <span class="text-indigo-600">Turing</span></h1>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">3D <span class="text-red-600">Turing</span></h1>
           <p class="text-xs text-slate-500">Impresiones 3D personalizables • Por unidad y al por mayor</p>
         </div>
-        <span id="contador-mobile" class="sm:hidden text-xs font-medium bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full"></span>
+        <span id="contador-mobile" class="sm:hidden text-xs font-medium bg-green-50 text-green-800 px-2.5 py-1 rounded-full"></span>
       </div>
       <input id="buscador" type="text" placeholder="Buscar figura, personaje..."
-        class="w-full sm:w-72 px-4 py-2 text-sm bg-slate-100 border border-transparent focus:border-indigo-500 focus:bg-white rounded-xl outline-none transition" />
+        class="w-full sm:w-72 px-4 py-2 text-sm bg-slate-100 border border-transparent focus:border-green-700 focus:bg-white rounded-xl outline-none transition" />
     </div>
     <nav id="filtros" class="max-w-6xl mx-auto px-4 pb-3 flex items-center gap-2 overflow-x-auto no-scrollbar"></nav>
   </header>
@@ -40,7 +40,7 @@
     <div id="grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5"></div>
     <div id="sin-resultados" class="hidden text-center py-16">
       <p class="text-slate-500 font-medium">No encontramos figuras con ese nombre.</p>
-      <button onclick="resetear()" class="mt-3 text-sm text-indigo-600 font-semibold hover:underline">Ver todo el catálogo</button>
+      <button onclick="resetear()" class="mt-3 text-sm text-green-800 font-semibold hover:underline">Ver todo el catálogo</button>
     </div>
   </main>
 
@@ -63,7 +63,7 @@
         <button onclick="cerrarModal()" aria-label="Cerrar" class="absolute top-3 right-3 bg-white/90 hover:bg-white rounded-full w-9 h-9 shadow font-bold">✕</button>
       </div>
       <div class="p-5 overflow-y-auto">
-        <span id="modal-cat" class="inline-block text-[11px] font-semibold uppercase tracking-wider bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full"></span>
+        <span id="modal-cat" class="inline-block text-[11px] font-semibold uppercase tracking-wider bg-green-50 text-green-800 px-2.5 py-0.5 rounded-full"></span>
         <h3 id="modal-titulo" class="text-xl font-bold text-slate-900 mt-2"></h3>
         <p id="modal-precio" class="text-sm font-semibold text-emerald-700 mt-1"></p>
         <p id="modal-desc" class="text-sm text-slate-600 leading-relaxed mt-3"></p>
@@ -679,14 +679,22 @@
     return `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(msg)}`;
   }
 
-  // Candidatos de ruta de imagen (por si el nombre del archivo difiere un poco)
+  // Candidatos de ruta de imagen: prueba variantes de nombre, extensión y acentos
   function candidatos(p) {
     const [carpeta, archivo] = p.imagen.split("/");
-    const slug = p.titulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, "-");
-    const nombres = [archivo, slug + ".jpeg", slug.charAt(0).toUpperCase() + slug.slice(1) + ".jpeg", slug + ".jpg"];
-    const bases = [CARPETA_IMAGENES, "imagenes/"].filter((b, i, a) => a.indexOf(b) === i);
+    const baseArchivo = archivo.replace(/\.[^.]+$/, "");
+    const slugCon = p.titulo.trim().replace(/\s+/g, "-");                                   // conserva ñ y tildes
+    const slugSin = slugCon.normalize("NFD").replace(/[\u0300-\u036f]/g, "");               // sin tildes
+    const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+    const sinPara = s => s.replace(/-para-/i, "-");
+    const bases = [baseArchivo, slugCon, cap(slugCon), slugSin, cap(slugSin),
+                   sinPara(slugCon), cap(sinPara(slugCon)), sinPara(slugSin), cap(sinPara(slugSin))];
+    const nombres = [];
+    bases.forEach(n => { [n.normalize("NFC"), n.normalize("NFD")].forEach(v => { if (!nombres.includes(v)) nombres.push(v); }); });
+    const exts = [".jpeg", ".webp", ".jpg", ".png"];
+    const dirs = [CARPETA_IMAGENES, "imagenes/"].filter((d, i, arr) => arr.indexOf(d) === i);
     const out = [];
-    bases.forEach(b => nombres.forEach(n => out.push(encodeURI(b + carpeta + "/" + n))));
+    dirs.forEach(d => exts.forEach(e => nombres.forEach(n => out.push(encodeURI(d + carpeta + "/" + n + e)))));
     return out;
   }
   function cargarImg(img, p) {
@@ -701,7 +709,7 @@
 
   function renderFiltros() {
     $("filtros").innerHTML = categorias.map(c => `
-      <button data-cat="${esc(c)}" class="whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition ${c === categoriaActual ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}">${esc(c)}</button>`).join("");
+      <button data-cat="${esc(c)}" class="whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition ${c === categoriaActual ? "bg-green-800 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}">${esc(c)}</button>`).join("");
     $("filtros").querySelectorAll("button").forEach(b => b.onclick = () => {
       categoriaActual = b.dataset.cat;
       $("titulo-seccion").textContent = categoriaActual === "Todos" ? "Todos los productos" : categoriaActual;
@@ -725,7 +733,7 @@
         </div>
         <div class="p-3 flex flex-col flex-1 justify-between">
           <div>
-            <h3 data-idx="${idx}" class="abrir font-bold text-slate-900 text-sm sm:text-base leading-snug cursor-pointer hover:text-indigo-600">${esc(p.titulo)}</h3>
+            <h3 data-idx="${idx}" class="abrir font-bold text-slate-900 text-sm sm:text-base leading-snug cursor-pointer hover:text-green-800">${esc(p.titulo)}</h3>
             <p class="text-xs font-medium text-emerald-700 mt-1">${esc(p.precio)}</p>
             <p class="text-xs text-slate-500 mt-1.5 clamp2">${esc(p.descripcion)}</p>
           </div>

@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Turing | Catálogo de Impresiones 3D</title>
+  <meta name="description" content="Catálogo oficial de 3D Turing: clickers antiestrés, llaveros articulados, juguetes sensoriales, recuerdos de cumpleaños y figuras coleccionables en 3D." />
+  <meta property="og:title" content="3D Turing | Catálogo Oficial" />
+  <meta property="og:description" content="Modelos 3D personalizables por unidad o al por mayor. ¡Cotiza directo por WhatsApp!" />
+  <meta property="og:type" content="website" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">3D <span class="text-indigo-600">Turing</span></h1>
+          <p class="text-xs text-slate-500">Impresiones 3D personalizables • Por unidad y al por mayor</p>
+        </div>
+        <span id="contador-mobile" class="sm:hidden text-xs font-medium bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full"></span>
+      </div>
+      <input id="buscador" type="text" placeholder="Buscar figura, personaje..."
+        class="w-full sm:w-72 px-4 py-2 text-sm bg-slate-100 border border-transparent focus:border-indigo-500 focus:bg-white rounded-xl outline-none transition" />
+    </div>
+    <nav id="filtros" class="max-w-6xl mx-auto px-4 pb-3 flex items-center gap-2 overflow-x-auto no-scrollbar"></nav>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="titulo-seccion" class="text-base sm:text-lg font-bold">Todos los productos</h2>
+      <span id="contador-desktop" class="hidden sm:inline-block text-xs font-medium bg-slate-200 text-slate-700 px-3 py-1 rounded-full"></span>
+    </div>
+    <div id="grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5"></div>
+    <div id="sin-resultados" class="hidden text-center py-16">
+      <p class="text-slate-500 font-medium">No encontramos figuras con ese nombre.</p>
+      <button onclick="resetear()" class="mt-3 text-sm text-indigo-600 font-semibold hover:underline">Ver todo el catálogo</button>
+    </div>
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 mt-12 py-6 text-center text-xs text-slate-500 px-4">
+    <p class="font-semibold text-slate-700">3D Turing — Diseños e Impresiones 3D</p>
+    <p class="mt-1">Pedidos personalizados, recuerdos para eventos y ventas al por mayor.</p>
+  </footer>
+
+  <!-- Botón flotante WhatsApp -->
+  <a id="wa-flotante" href="#" target="_blank" rel="noopener noreferrer" aria-label="Escribir por WhatsApp"
+     class="fixed bottom-4 right-4 z-20 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-4 py-3 rounded-full shadow-lg">
+    WhatsApp
+  </a>
+
+  <!-- Modal -->
+  <div id="modal" class="fixed inset-0 z-50 hidden bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target.id==='modal')cerrarModal()">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="relative bg-slate-100 w-full h-72 flex items-center justify-center overflow-hidden">
+        <img id="modal-img" src="" alt="" class="w-full h-full object-contain" />
+        <button onclick="cerrarModal()" aria-label="Cerrar" class="absolute top-3 right-3 bg-white/90 hover:bg-white rounded-full w-9 h-9 shadow font-bold">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto">
+        <span id="modal-cat" class="inline-block text-[11px] font-semibold uppercase tracking-wider bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full"></span>
+        <h3 id="modal-titulo" class="text-xl font-bold text-slate-900 mt-2"></h3>
+        <p id="modal-precio" class="text-sm font-semibold text-emerald-700 mt-1"></p>
+        <p id="modal-desc" class="text-sm text-slate-600 leading-relaxed mt-3"></p>
+        <a id="modal-wa" href="#" target="_blank" rel="noopener noreferrer"
+           class="mt-5 w-full flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 px-4 rounded-xl transition">
+          Cotizar por WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ============ CONFIGURACIÓN ============
+  const WHATSAPP_NUMERO = "51982115267";
+  // Si tus imágenes están dentro de otra carpeta del repositorio, escríbela aquí (con "/" al final).
+  // Ej: "imagenes/"  o  "catalogo/imagenes/".  Déjalo vacío si las carpetas están en la raíz.
+  const CARPETA_IMAGENES = "";
+
+  // ============ PRODUCTOS ============
+  const PRODUCTOS = [
+  {
+    "imagen": "Clickerscomprimidos/Clicker-completode-pokebola.jpeg",
+    "titulo": "Clicker completo de pokebola",
+    "precio": "Varía según cantidad",
+    "categoria": "Clickers",
+    "descripcion": "Esfera ergonómica tipo Pokébola con sistema de clickers apretables por todos lados. Ideal para aliviar el estrés, canalizar la ansiedad y mejorar la concentración de forma discreta en clase o en el trabajo. Modelo personalizable en colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Clickerscomprimidos/Clicker-corazonminecraft.jpeg",
+    "titulo": "Clicker corazon minecraft",
+    "precio": "Varía según cantidad",
+    "categoria": "Clickers",
+    "descripcion": "Lleva tu barra de vida siempre contigo con este llavero interactivo estilo pixel art. Úsalo como juguete antiestrés en tu escritorio o llévalo colgado como llavero a donde vayas. Ideal para liberar estrés, canalizar la ansiedad y mantener las manos ocupadas en clase o en el trabajo. Modelo personalizable en colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Clickerscomprimidos/Clicker-de-botonpokebola.jpeg",
+    "titulo": "Clicker de botón pokebola",
+    "precio": "Varía según cantidad",
+    "categoria": "Clickers",
+    "descripcion": "Esfera ergonómica con sistema de clicker apretable con botón central interactivo. Ideal para aliviar el estrés, canalizar la ansiedad y mejorar la concentración en clase o el trabajo. Modelo personalizable en colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Clickerscomprimidos/Clicker-decinco.jpeg",
+    "titulo": "Clicker de cinco",
+    "precio": "Varía según cantidad",
+    "categoria": "Clickers",
+    "descripcion": "Mini teclado sensorial de bolsillo con 4 teclas superiores y 1 tecla lateral con switches mecánicos reales. Ideal para liberar estrés, calmar la ansiedad y mejorar la concentración en clase o el trabajo. Modelo personalizable en colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Clickerscomprimidos/Clicker-inicial-denombre.jpeg",
+    "titulo": "Clicker inicial de nombre",
+    "precio": "Varía según cantidad",
+    "categoria": "Clickers",
+    "descripcion": "Juguete sensorial presionable en forma de flor con la inicial de tu nombre en relieve. Ideal para aliviar el estrés, canalizar la ansiedad y dar un toque único a tus llaves, mochila o cartuchera. Modelo personalizable en colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Clickerscomprimidos/Clicker-martillothor.jpeg",
+    "titulo": "Clicker martillo thor",
+    "precio": "Varía según cantidad",
+    "categoria": "Clickers",
+    "descripcion": "Juguete sensorial presionable por ambos lados inspirado en el martillo de Thor, con detalles en relieve y argolla metálica para llevarlo como llavero o usarlo en el escritorio. Ideal para aliviar el estrés, canalizar la ansiedad y mantener las manos ocupadas. Modelo personalizable en colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Clickerscomprimidos/Clicker-queso.jpeg",
+    "titulo": "Clicker queso",
+    "precio": "Varía según cantidad",
+    "categoria": "Clickers",
+    "descripcion": "Juguete sensorial presionable en forma de bloque de queso con textura de agujeros y argolla metálica para llevarlo como llavero o usarlo en el escritorio. Ideal para aliviar el estrés, canalizar la ansiedad y mantener las manos ocupadas. Modelo personalizable en colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Clickerscomprimidos/Clickers-astroskawai.jpeg",
+    "titulo": "Clickers astros kawai",
+    "precio": "Varía según cantidad",
+    "categoria": "Clickers",
+    "descripcion": "Juguetes sensoriales presionables con adorables diseños estilo kawaii (estrella, nube con arcoíris, corazón, luna y ranita) y argolla metálica para llevarlos como llavero o usarlos en el escritorio. Ideales para aliviar el estrés, canalizar la ansiedad y darle un toque tierno a tus llaves o mochila. Modelo personalizable en colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Clickerscomprimidos/Clickers-hellokitty.jpeg",
+    "titulo": "Clickers hello kitty",
+    "precio": "Varía según cantidad",
+    "categoria": "Clickers",
+    "descripcion": "Juguetes sensoriales presionables con diseños de Hello Kitty y sus amigos (Kuromi, My Melody, Cinnamoroll, Pompompurin, Keroppi, Pochacco y más), con opción de cadena metálica para llevarlos como llavero o usarlos en el escritorio. Ideales para aliviar el estrés, canalizar la ansiedad y darle un toque único a tus llaves o mochila. Modelo personalizable en colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Clickerscomprimidos/Clickersminecraft.jpeg",
+    "titulo": "Clickers minecraft",
+    "precio": "Varía según cantidad",
+    "categoria": "Clickers",
+    "descripcion": "Juguetes sensoriales presionables inspirados en bloques y personajes icónicos de Minecraft (Creeper, TNT, Enderman, mesa de crafteo, Ghast y oveja), con argolla metálica para llevarlos como llavero o usarlos en el escritorio. Ideales para aliviar el estrés, canalizar la ansiedad y darle un toque gamer a tus llaves o mochila. Modelo personalizable en colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Clickerscomprimidos/Clickerspokemon.jpeg",
+    "titulo": "Clickers pokemon",
+    "precio": "Varía según cantidad",
+    "categoria": "Clickers",
+    "descripcion": "Juguetes sensoriales presionables inspirados en personajes icónicos de Pokémon (Pikachu, Charmander, Bulbasaur, Squirtle, Eevee, Mew, Snorlax y Vulpix), con opción de argolla o cadenita metálica para llevarlos como llavero o usarlos en el escritorio. Ideales para aliviar el estrés, canalizar la ansiedad y darle un toque único a tus llaves o mochila. Modelo personalizable en colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Clickerscomprimidos/Clicker-stitch.jpeg",
+    "titulo": "Clicker stitch",
+    "precio": "Varía según cantidad",
+    "categoria": "Clickers",
+    "descripcion": "Juguete sensorial presionable con el rostro de Stitch y detalles a todo color, con opción de argolla metálica para llevarlo como llavero o usarlo en el escritorio. Ideal para aliviar el estrés, canalizar la ansiedad y darle un toque divertido a tus llaves, mochila o cartuchera. Modelo personalizable en colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Babosasflexibles.jpeg",
+    "titulo": "Babosas flexibles",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Juguetes sensoriales articulados en forma de babosa con movimiento fluido y sonido relajante al manipularlos. Ideales para aliviar el estrés, canalizar la ansiedad y mantener las manos ocupadas en casa, clase o la oficina. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Clickerchocolate.jpeg",
+    "titulo": "Clicker chocolate",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Juguete sensorial presionable en forma de tableta de chocolate estilo kawaii con 7 teclas independientes para disfrutar de múltiples clics táctiles. Ideal para aliviar el estrés, canalizar la ansiedad y mantener las manos ocupadas en el escritorio, clase o el trabajo. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Cubo-infinito.jpeg",
+    "titulo": "Cubo infinito",
+    "precio": "Varía según cantidad, tamaño y modelo",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Juguete sensorial articulado tipo cubo infinito disponible en distintos diseños y texturas (liso, panal, geométrico y estilo Creeper) que se pliega y despliega sin fin en múltiples direcciones. Ideal para aliviar el estrés, canalizar la ansiedad y mejorar la concentración en clase o el trabajo. Modelo personalizable en colores, tamaño y diseño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Decaedroclicker.jpeg",
+    "titulo": "Decaedro clicker",
+    "precio": "Varía según cantidad",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Esfera geométrica sensorial con múltiples caras pentagonales texturizadas y sistema de clickers apretables por todos lados. Ideal para aliviar el estrés, canalizar la ansiedad y mejorar la concentración en clase o el trabajo. Modelo personalizable en colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Esfera-de-puassensorial.jpeg",
+    "titulo": "Esfera de puas sensorial",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Esfera ergonómica interactiva con púas retráctiles que entran y salen al presionarla con las manos, ofreciendo un estímulo táctil único y relajante. Ideal para aliviar el estrés, canalizar la ansiedad y mejorar la concentración en clase o el trabajo. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Estrellaantiestres.jpeg",
+    "titulo": "Estrella antiestres",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Juguete sensorial cinético en forma de estrella espiral con anillos concéntricos móviles que se expanden, giran y generan un hipnótico efecto visual al manipularlo. Ideal para aliviar el estrés, canalizar la ansiedad y mejorar la concentración en clase o el trabajo. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Estrellasensorial.jpeg",
+    "titulo": "Estrella sensorial",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Juguete sensorial flexible en forma de estrella de mar sonriente con malla articulada de textura relajante al tacto y movimiento fluido. Ideal para aliviar el estrés, canalizar la ansiedad y mantener las manos ocupadas en casa, clase o la oficina. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Fidgetaplastable.jpeg",
+    "titulo": "Fidget aplastable",
+    "precio": "Varía según cantidad",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Juguete sensorial plegable de diseño geométrico que se aplasta como una flor al presionarlo y recupera su forma esférica al soltarlo, ofreciendo una respuesta táctil elástica y relajante. Ideal para aliviar el estrés, canalizar la ansiedad y mejorar la concentración en clase o el trabajo. Modelo personalizable en colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Fidget-aplastablegiratorio.jpeg",
+    "titulo": "Fidget aplastable giratorio",
+    "precio": "Varía según cantidad",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Esfera sensorial plegable y giratoria inspirada en superhéroes que se aplasta al presionarla y gira suavemente desde su eje central, ofreciendo doble estímulo táctil y cinético. Ideal para aliviar el estrés, canalizar la ansiedad y mejorar la concentración en clase o el trabajo. Modelo personalizable en colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Fidget-spinner.jpeg",
+    "titulo": "Fidget spinner",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Fidget spinner sensorial con tres rodillos texturizados en espiral que giran individualmente además de rotar sobre su eje central, ofreciendo doble estímulo táctil y cinético. Ideal para aliviar el estrés, canalizar la ansiedad y mejorar la concentración en clase o el trabajo. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Fidget-trax.jpeg",
+    "titulo": "Fidget trax",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Juguete sensorial tipo oruga mecánica con eslabones articulados que giran de forma continua alrededor de su eje central, generando un sonido suave y una sensación táctil muy relajante al deslizarlo con los dedos. Ideal para aliviar el estrés, canalizar la ansiedad y mejorar la concentración en clase o el trabajo. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Gatitosflexibles.jpeg",
+    "titulo": "Gatitos flexibles",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Juguetes sensoriales flexibles en forma de gatitos recostados con cuerpo de malla articulada y ojos grandes expresivos, de textura suave al tacto y movimiento fluido. Ideales para aliviar el estrés, canalizar la ansiedad y decorar tu escritorio mientras mantienes las manos ocupadas. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Heladosensorial.jpeg",
+    "titulo": "Helado sensorial",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Juguete sensorial telescópico en forma de barquillo de helado con espiral desplegable que se extiende y recoge de forma fluida con un sonido relajante al agitarlo o presionarlo. Ideal para aliviar el estrés, canalizar la ansiedad y mantener las manos ocupadas en casa, clase o la oficina. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Laberinto.jpeg",
+    "titulo": "Laberinto",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Cilindro rompecabezas de laberinto en relieve con tapa texturizada y compartimento interno oculto, ideal para poner a prueba tu paciencia, ejercitar la concentración y guardar pequeños objetos o regalos sorpresa. Disponible en distintos acabados geométricos y niveles de desafío. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Mandarinasensorial.jpeg",
+    "titulo": "Mandarina sensorial",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Juguete sensorial interactivo en forma de mandarina con cáscara desmontable y gajos articulados en espiral que se despliegan y deslizan de forma continua entre tus dedos. Ideal para aliviar el estrés, canalizar la ansiedad y mantener las manos ocupadas en casa, clase o la oficina. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Mazorcasensorial.jpeg",
+    "titulo": "Mazorca sensorial",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Juguete sensorial articulado en forma de mazorca de maíz con hileras de granos móviles independientes que se deslizan, giran y producen un sonido relajante al pasar los dedos sobre ellos. Ideal para aliviar el estrés, canalizar la ansiedad y mantener las manos ocupadas en casa, clase o la oficina. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Orbesensorial.jpeg",
+    "titulo": "Orbe sensorial",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Poliedro sensorial telescópico con caras pentagonales de anillos concéntricos que se expanden hacia afuera transformando la esfera en una estrella geométrica con textura relajante al tacto. Ideal para aliviar el estrés, canalizar la ansiedad y mejorar la concentración en clase o el trabajo. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Pista-decanicas.jpeg",
+    "titulo": "Pista de canicas",
+    "precio": "Varía según cantidad",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Mini pista de canicas mecánica de escritorio con manivela lateral y sistema de escalones elevadores que impulsan las esferas hacia un tobogán continuo. Ideal para aliviar el estrés, canalizar la ansiedad y disfrutar de un movimiento cinético hipnótico en casa, clase o la oficina. Modelo personalizable en colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Pizzasensorial.jpeg",
+    "titulo": "Pizza sensorial",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Juguete sensorial interactivo en forma de pizza de pepperoni dividida en 8 rebanadas articuladas de malla flexible, presentado dentro de su propia caja temática de pizzería con diseño a cuadros en relieve. Ideal para aliviar el estrés, canalizar la ansiedad y mantener las manos ocupadas de forma divertida en casa, clase o la oficina. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Set-cafetera.jpeg",
+    "titulo": "Set cafetera",
+    "precio": "Varía según cantidad",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Mini cafetera mecánica interactiva de escritorio con palanca lateral dispensadora, acompañada de tazas y fichas de café intercambiables con diseños de arte latte (corazón, osito, cisne y hoja). Ideal para aliviar el estrés, canalizar la ansiedad y disfrutar de un juego sensorial relajante en casa, clase o la oficina. Modelo personalizable en colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Set-cocinasensorial.jpeg",
+    "titulo": "Set cocina sensorial",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Completo set de cocina sensorial interactivo con alimentos y utensilios articulados y desmontables, que incluye sartén con huevo frito flexible, muslos de pollo articulados, caja con huevos encajables, tostadora funcional con pan y waffles, caja de pasta, tomates, tazón con tenedor y botellas de aderezos. Ideal para aliviar el estrés, estimular el tacto y disfrutar de un juego relajante y creativo en casa o la oficina. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Set-leche-contazas-sensorial.jpeg",
+    "titulo": "Set leche con tazas sensorial",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Divertido set sensorial interactivo de cartón de leche con tapa roscada y diseño de vaquita, acompañado de malvaviscos mini, tazas y fichas de café intercambiables con diseños de arte latte (corazón, osito y hoja). Ideal para aliviar el estrés, canalizar la ansiedad y disfrutar de un juego relajante y manipulativo en casa, clase o la oficina. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/Taza-de-cafesensorial.jpeg",
+    "titulo": "Taza de cafe sensorial",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Juguete sensorial interactivo en forma de taza con un chorro articulado de café en espiral que se despliega, gira y recoge en su interior de forma fluida. Ideal para aliviar el estrés, canalizar la ansiedad y mantener las manos ocupadas en casa, clase o la oficina. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Sensorialcomprimido/TetrIs.jpeg",
+    "titulo": "TetrIs",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Juegos y sensoriales",
+    "descripcion": "Juego de equilibrio y destreza inspirado en Tetris con base balancín, dado de piezas y bloques geométricos encajables en colores vibrantes. Ideal para aliviar el estrés, ejercitar la concentración y disfrutar de un reto divertido solo o en compañía en casa, clase o la oficina. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Cumpleañoscomprimidos/Bluey-paracolorear.jpeg",
+    "titulo": "Bluey para colorear",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Eventos",
+    "descripcion": "Kit de recuerdo de cumpleaños para colorear con temática de Bluey y sus amigos, que incluye figuras en relieve 3D con base, set de acrílicos o plumnoes, pincel y tarjeta personalizada con el nombre y edad del cumpleañero. Ideal como sorpresa creativa para invitados infantiles. Modelo personalizable en temática, colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Cumpleañoscomprimidos/Bob-esponjapara-colorear.jpeg",
+    "titulo": "Bob esponja para colorear",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Eventos",
+    "descripcion": "Kit de recuerdo de cumpleaños para colorear con temática de Bob Esponja y sus amigos (Patricio, Calamardo, Arenita, Don Cangrejo, Gary y Plancton), que incluye figuras en relieve 3D con base, set de acrílicos o plumones, pincel y tarjeta personalizada con el nombre y edad del cumpleañero. Ideal como sorpresa creativa para invitados infantiles. Modelo personalizable en temática, colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Cumpleañoscomprimidos/Clickerminecraft.jpeg",
+    "titulo": "Clicker minecraft",
+    "precio": "Varía según cantidad",
+    "categoria": "Eventos",
+    "descripcion": "Souvenir de cumpleaños interactivo estilo llavero clicker con temática de Minecraft (Creeper, TNT, Enderman, Steve, cerdito, mesa de crafteo y más), presentado en bolsita individual con tarjeta personalizada con el nombre y edad del cumpleañero. Ideal como sorpresa sensorial y útil para los invitados. Modelo personalizable en temática y colores, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Cumpleañoscomprimidos/Dinosauriollavero.jpeg",
+    "titulo": "Dinosaurio llavero",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Eventos",
+    "descripcion": "Souvenir de cumpleaños en forma de llavero de dinosaurio T-Rex articulado y flexible con argolla metálica, presentado en bolsita individual con tarjeta temática ilustrada y mensaje de agradecimiento personalizable. Ideal como recuerdo divertido y duradero para los invitados infantiles. Modelo personalizable en temática, colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Cumpleañoscomprimidos/Dinosauriosmordelon.jpeg",
+    "titulo": "Dinosaurios mordelon",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Eventos",
+    "descripcion": "Souvenir de cumpleaños en forma de llavero de dinosaurio T-Rex mordelón articulado a todo color con argolla metálica, presentado en bolsita individual con tarjeta temática ilustrada y mensaje de agradecimiento personalizable. Ideal como recuerdo interactivo y divertido para los invitados infantiles. Modelo personalizable en temática, colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Cumpleañoscomprimidos/Dragonminecraft.jpeg",
+    "titulo": "Dragon minecraft",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Eventos",
+    "descripcion": "Souvenir de cumpleaños en forma de Dragón del End articulado y flexible inspirado en Minecraft, presentado en bolsita individual con tarjeta ilustrada y mensaje de agradecimiento personalizable. Ideal como recuerdo gamer y divertido para los invitados infantiles. Modelo personalizable en temática, colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Cumpleañoscomprimidos/Guerreras-kpop-colorear.jpeg",
+    "titulo": "Guerreras k pop para colorear",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Eventos",
+    "descripcion": "Kit de recuerdo de cumpleaños para colorear con temática de Guerreras K-Pop, que incluye figuras en relieve 3D con base, set de acrílicos o plumones, pincel y tarjeta personalizada con el nombre y edad de la cumpleañera. Ideal como sorpresa creativa para invitados infantiles. Modelo personalizable en temática, colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Cumpleañoscomprimidos/Letrasdecorativas.jpeg",
+    "titulo": "Letras decorativas",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Eventos",
+    "descripcion": "Letras iniciales decorativas 3D personalizadas con el nombre en relieve y detalles temáticos (flores, corazones, globos, regalos y más), ideales como centro de mesa para cumpleaños, bautizos o decoración de habitación infantil. Modelo personalizable en temática, colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Cumpleañoscomprimidos/Pokemonpara-colorear.jpeg",
+    "titulo": "Pokemon para colorear",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Eventos",
+    "descripcion": "Kit de recuerdo de cumpleaños para colorear con temática de Pokémon (Pikachu, Charmander, Bulbasaur, Squirtle, Charizard, Blastoise y Wartortle), que incluye figuras en relieve 3D, set de acrílicos o plumones, pincel y tarjeta personalizada con el nombre y edad del cumpleañero. Ideal como sorpresa creativa para invitados infantiles. Modelo personalizable en temática, colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Cumpleañoscomprimidos/Spidermanmuñeco.jpeg",
+    "titulo": "Spiderman muñeco",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Eventos",
+    "descripcion": "Souvenir de cumpleaños con figura coleccionable estilo chibi de Spider-Man con sudadera con capucha a todo color, presentado en bolsita individual con tarjeta temática ilustrada y saludo personalizado con el nombre del cumpleañero. Ideal como sorpresa especial para invitados infantiles. Modelo personalizable en temática, colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Llaveroscomprimido/Bluey-flex.jpeg",
+    "titulo": "Bluey flex",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Llaveros",
+    "descripcion": "Llavero articulado y flexible con el diseño a todo color de Bluey, equipado con argolla y cadena metálica resistente para llevar en llaves, mochilas, loncheras o cartucheras. Ideal como accesorio divertido o recuerdo infantil. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Llaveroscomprimido/Charmanderflex.jpeg",
+    "titulo": "Charmander flex",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Llaveros",
+    "descripcion": "Llavero articulado y flexible inspirado en Charmander con cuerpo segmentado móvil, detalles a todo color y argolla metálica con cadena resistente para llevar en llaves, mochilas o cartucheras. Ideal como accesorio coleccionable, juguete sensorial portátil o recuerdo temático. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Llaveroscomprimido/Corazonsensorial.jpeg",
+    "titulo": "Corazon sensorial",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Llaveros",
+    "descripcion": "Llavero sensorial articulado en forma de corazón con anillos concéntricos móviles que giran y se despliegan suavemente al manipularlos, equipado con argolla metálica o cadena de bolitas para llevar en llaves, mochilas o bolsos. Ideal para aliviar el estrés, canalizar la ansiedad o regalar como detalle especial. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Llaveroscomprimido/Eeveelutions.jpeg",
+    "titulo": "Eeveelutions",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Llaveros",
+    "descripcion": "Colección de llaveros estilo chibi de Eevee y todas sus evoluciones (Vaporeon, Jolteon, Flareon, Espeon, Umbreon, Leafeon, Glaceon, Sylveon, Eevee Shiny y versión navideña), con detalles a todo color y argolla metálica con cadena resistente para llevar en llaves, mochilas o cartucheras. Ideales para coleccionar, regalar o usar como recuerdo temático. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Llaveroscomprimido/Fichas-de-casinoantiestres.jpeg",
+    "titulo": "Fichas de casino antiestres",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Llaveros",
+    "descripcion": "Llavero sensorial articulado con doble ficha de póker unida por bisagra flexible que permite voltear, plegar y deslizar las piezas de forma continua entre los dedos, con argolla metálica y cadena resistente. Ideal para aliviar el estrés, canalizar la ansiedad y mantener las manos ocupadas en cualquier lugar. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Llaveroscomprimido/Hexagonosensorial.jpeg",
+    "titulo": "Hexágono sensorial",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Llaveros",
+    "descripcion": "Llavero sensorial articulado en forma de hexágono con anillos geométricos concéntricos que se despliegan y deslizan suavemente al manipularlos, equipado con argolla metálica y cadena resistente para llevar en llaves, mochilas o cartucheras. Ideal para aliviar el estrés, canalizar la ansiedad y mejorar la concentración en clase o el trabajo. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Llaveroscomprimido/New-flex.jpeg",
+    "titulo": "New flex",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Llaveros",
+    "descripcion": "Llavero articulado y flexible inspirado en Mew con cola segmentada móvil, detalles a todo color y cadena metálica de bolitas para llevar en llaves, mochilas, loncheras o cartucheras. Ideal como accesorio coleccionable, juguete sensorial portátil o recuerdo temático. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Llaveroscomprimido/Pizza-flex.jpeg",
+    "titulo": "Pizza flex",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Llaveros",
+    "descripcion": "Llavero articulado y flexible en forma de rebanada de pizza de pepperoni con segmentos móviles y detalles en relieve a todo color, equipado con argolla metálica y cadena resistente para llevar en llaves, mochilas o cartucheras. Ideal como accesorio divertido, juguete sensorial portátil o recuerdo temático. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Llaveroscomprimido/Sakurasensorial.jpeg",
+    "titulo": "Sakura sensorial",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Llaveros",
+    "descripcion": "Llavero sensorial articulado en forma de flor de cerezo (sakura) con anillos concéntricos móviles que giran y se despliegan suavemente al manipularlos, equipado con argolla metálica y cadena resistente para llevar en llaves, mochilas o bolsos. Ideal para aliviar el estrés, canalizar la ansiedad o regalar como detalle especial. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Llaveroscomprimido/Sharizard-flex.jpeg",
+    "titulo": "Sharizard flex",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Llaveros",
+    "descripcion": "Llavero articulado y flexible estilo chibi inspirado en Charizard con cuerpo y cola segmentados móviles, detalles a todo color y argolla metálica con cadena resistente para llevar en llaves, mochilas o cartucheras. Ideal como accesorio coleccionable, juguete sensorial portátil o recuerdo temático. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Llaveroscomprimido/Spiderman-flex.jpeg",
+    "titulo": "Spiderman flex",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Llaveros",
+    "descripcion": "Llavero articulado y flexible estilo chibi inspirado en Spider-Man con cabeza y cintura móviles, detalles en relieve a todo color y cadena metálica de bolitas para llevar en llaves, mochilas o cartucheras. Ideal como accesorio coleccionable, juguete sensorial portátil o recuerdo temático. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Llaveroscomprimido/Llavero-Stitch.jpeg",
+    "titulo": "Llavero Stitch",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Llaveros",
+    "descripcion": "Llavero de Stitch saludando con acabados detallados a todo color por ambos lados, disponible con argolla y cadena metálica para llevar en llaves, mochilas, loncheras o cartucheras, o como mini figura decorativa. Ideal para regalar, coleccionar o usar como recuerdo temático. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Blastoise.jpeg",
+    "titulo": "Blastoise",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable inspirada en Blastoise con caparazón con doble cañón y acabados detallados a todo color por todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de Pokémon. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Bobesponja.jpeg",
+    "titulo": "Bob esponja",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable de Bob Esponja con acabados detallados a todo color, textura de poros en relieve y expresión sonriente desde todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de la serie. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Bulbasaur.jpeg",
+    "titulo": "Bulbasaur",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable inspirada en Bulbasaur con acabados detallados a todo color, bulbo dorsal en relieve y expresión sonriente desde todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de Pokémon. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Calcifer-castilloambulante.jpeg",
+    "titulo": "Calcifer castillo ambulante",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura decorativa inspirada en Calcifer sobre troncos de fogata de El Castillo Ambulante, con acabado detallado a todo color y cavidad abierta en su boca que permite usarla como organizador de objetos pequeños o porta velas LED. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos del anime. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Chimuelo.jpeg",
+    "titulo": "Chimuelo",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable estilo chibi inspirada en Chimuelo con textura de escamas en relieve, grandes ojos verdes expresivos y aleta caudal roja, con acabados detallados a todo color por todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de Cómo entrenar a tu dragón. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Coraje-el-perrocobarde.jpeg",
+    "titulo": "Coraje el perro cobarde",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable inspirada en Coraje el perro cobarde con acabados detallados a todo color, bigotes y orejas definidas y expresión característica desde todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de los dibujos animados clásicos. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Cubone.jpeg",
+    "titulo": "Cubone",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable inspirada en Cubone con su característico cráneo blanco, hueso en mano y acabados detallados a todo color por todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de Pokémon. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Ironman.jpeg",
+    "titulo": "Ironman",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable estilo chibi inspirada en Iron Man con armadura roja y dorada, reactor arc en el pecho y acabados detallados a todo color por todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de los superhéroes. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Jake-elperro.jpeg",
+    "titulo": "Jake el perro",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable sentada inspirada en Jake el perro de Hora de Aventura sosteniendo una rebanada de pan sonriente mordida, con acabados detallados a todo color desde todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de la serie. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Mario-bros.jpeg",
+    "titulo": "Mario bros",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable estilo chibi inspirada en Super Mario con gorra roja con emblema, overol azul, guantes blancos y acabados detallados a todo color por todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de los videojuegos. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Mazinger-Z.jpeg",
+    "titulo": "Mazinger Z",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable inspirada en Mazinger Z con su icónica armadura en negro, blanco, azul y rojo, acompañada de su nave Pilder desmontable que se acopla en la cabeza, con acabados detallados a todo color. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos del anime mecha clásico. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Pichu.jpeg",
+    "titulo": "Pichu",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable inspirada en Pichu con sus características orejas grandes, mejillas rojas y expresión alegre, con acabados detallados a todo color por todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de Pokémon. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Pikachu.jpeg",
+    "titulo": "Pikachu",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable inspirada en Pikachu saludando con brazo levantado, mejillas rojas y expresión alegre, con acabados detallados a todo color por todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de Pokémon. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Pikaestrellado.jpeg",
+    "titulo": "Pika estrellado",
+    "precio": "Varía según cantidad",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura decorativa 3D inspirada en Pikachu estrellado de espaldas con efecto de grietas negras en relieve y acabados detallados a todo color. Ideal para darle un toque divertido y original a tu habitación, escritorio o refrigeradora, ya que puede pegarse fácilmente en la pared o colocársele un imán para adherirse a superficies metálicas. Disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Pochitachainsaw-man.jpeg",
+    "titulo": "Pochita chainsaw man",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable inspirada en Pochita de Chainsaw Man con su motosierra frontal, asa superior, cola en forma de tirador y acabado texturizado a todo color desde todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos del anime. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Psyduck.jpeg",
+    "titulo": "Psyduck",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable inspirada en Psyduck sosteniéndose la cabeza con su característica expresión confundida, pico beige y acabados detallados a todo color por todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de Pokémon. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Snorlax.jpeg",
+    "titulo": "Snorlax",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable sentada inspirada en Snorlax con su barriga beige, colmillos, garras blancas definidas y expresión dormida, con acabados detallados a todo color por todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de Pokémon. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Southpark.jpeg",
+    "titulo": "Southpark",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figuras coleccionables inspiradas en Kenny y Eric Cartman de South Park con sus atuendos característicos y acabados detallados a todo color por todos sus ángulos. Ideales para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de la serie. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Spidermanfunko.jpeg",
+    "titulo": "Spiderman funko",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figuras coleccionables estilo Funko inspiradas en Spider-Man (traje clásico rojo y azul) y Miles Morales (traje negro y rojo), con telarañas grabadas en relieve y acabados detallados a todo color por todos sus ángulos. Ideales para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de los superhéroes. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Squirtle.jpeg",
+    "titulo": "Squirtle",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figuras coleccionables inspiradas en Squirtle disponibles en tres versiones (clásico, con lentes redondos y estilo Escuadrón Squirtle con gafas triangulares), con acabados detallados a todo color por todos sus ángulos. Ideales para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de Pokémon. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Tazmania.jpeg",
+    "titulo": "Tazmania",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable inspirada en Taz (el Demonio de Tasmania) en pose rockera con muñequeras de púas, gesto energético y acabados detallados a todo color por todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de los Looney Tunes. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Totodile.jpeg",
+    "titulo": "Totodile",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable inspirada en Totodile con su mandíbula abierta, franja amarilla en el pecho, crestas rojas en el lomo y acabados detallados a todo color por todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de Pokémon. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Totoro.jpeg",
+    "titulo": "Totoro",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figuras coleccionables inspiradas en Totoro con textura en relieve tipo tejido amigurumi a todo color, disponibles en versión clásica gris, azul y mini Totoro blanco. Ideales para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de Studio Ghibli. Modelo personalizable en colores y tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Venom.jpeg",
+    "titulo": "Venom",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable estilo Funko inspirada en Venom con emblema de araña blanco en el pecho, sonrisa con dientes definidos, tentáculos simbiontes en la espalda y acabados detallados por todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de Marvel y los superhéroes. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  },
+  {
+    "imagen": "Personajescomprimido/Yoshi.jpeg",
+    "titulo": "Yoshi",
+    "precio": "Varía según cantidad y tamaño",
+    "categoria": "Personajes animados",
+    "descripcion": "Figura coleccionable estilo chibi inspirada en Yoshi con expresión alegre de ojos cerrados, caparazón rojo, crestas dorsales, botas naranjas y acabados detallados a todo color por todos sus ángulos. Ideal para coleccionar, decorar tu escritorio o repisa, o regalar a fanáticos de Super Mario y los videojuegos. Modelo personalizable en tamaño, disponible por unidad o al por mayor."
+  }
+];
+
+  // ============ LÓGICA ============
+  let categoriaActual = "Todos", textoBusqueda = "";
+  const categorias = ["Todos", ...new Set(PRODUCTOS.map(p => p.categoria))];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function enlaceWA(p) {
+    const msg = p ? `Hola 3D Turing, me interesa el modelo *${p.titulo}* (${p.categoria}). ¿Me podrían dar información sobre precios y tamaños?`
+                  : "Hola 3D Turing, quisiera información sobre sus productos.";
+    return `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(msg)}`;
+  }
+
+  // Candidatos de ruta de imagen (por si el nombre del archivo difiere un poco)
+  function candidatos(p) {
+    const [carpeta, archivo] = p.imagen.split("/");
+    const slug = p.titulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, "-");
+    const nombres = [archivo, slug + ".jpeg", slug.charAt(0).toUpperCase() + slug.slice(1) + ".jpeg", slug + ".jpg"];
+    const bases = [CARPETA_IMAGENES, "imagenes/"].filter((b, i, a) => a.indexOf(b) === i);
+    const out = [];
+    bases.forEach(b => nombres.forEach(n => out.push(encodeURI(b + carpeta + "/" + n))));
+    return out;
+  }
+  function cargarImg(img, p) {
+    const lista = candidatos(p); let i = 0;
+    img.onerror = () => {
+      i++;
+      if (i < lista.length) img.src = lista[i];
+      else { img.onerror = null; img.src = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="300" height="300" fill="#e2e8f0"/><text x="150" y="155" font-size="18" text-anchor="middle" fill="#64748b" font-family="sans-serif">Sin imagen</text></svg>'); }
+    };
+    img.src = lista[0];
+  }
+
+  function renderFiltros() {
+    $("filtros").innerHTML = categorias.map(c => `
+      <button data-cat="${esc(c)}" class="whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition ${c === categoriaActual ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}">${esc(c)}</button>`).join("");
+    $("filtros").querySelectorAll("button").forEach(b => b.onclick = () => {
+      categoriaActual = b.dataset.cat;
+      $("titulo-seccion").textContent = categoriaActual === "Todos" ? "Todos los productos" : categoriaActual;
+      renderFiltros(); renderProductos();
+    });
+  }
+
+  function renderProductos() {
+    const q = textoBusqueda.toLowerCase().trim();
+    const lista = PRODUCTOS.map((p, idx) => ({ p, idx })).filter(({ p }) =>
+      (categoriaActual === "Todos" || p.categoria === categoriaActual) &&
+      (!q || (p.titulo + " " + p.descripcion + " " + p.categoria).toLowerCase().includes(q)));
+    const txt = `${lista.length} ${lista.length === 1 ? "producto" : "productos"}`;
+    $("contador-mobile").textContent = txt; $("contador-desktop").textContent = txt;
+    $("sin-resultados").classList.toggle("hidden", lista.length > 0);
+    $("grid").innerHTML = lista.map(({ p, idx }) => `
+      <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+        <div data-idx="${idx}" class="abrir relative aspect-square bg-slate-100 overflow-hidden cursor-pointer">
+          <img data-idx="${idx}" alt="${esc(p.titulo)}" loading="lazy" class="img-prod w-full h-full object-cover" />
+          <span class="absolute top-2 left-2 bg-white/90 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded-md">${esc(p.categoria)}</span>
+        </div>
+        <div class="p-3 flex flex-col flex-1 justify-between">
+          <div>
+            <h3 data-idx="${idx}" class="abrir font-bold text-slate-900 text-sm sm:text-base leading-snug cursor-pointer hover:text-indigo-600">${esc(p.titulo)}</h3>
+            <p class="text-xs font-medium text-emerald-700 mt-1">${esc(p.precio)}</p>
+            <p class="text-xs text-slate-500 mt-1.5 clamp2">${esc(p.descripcion)}</p>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-2">
+            <button data-idx="${idx}" class="abrir flex-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 py-2 rounded-lg transition">Ver detalle</button>
+            <a href="${enlaceWA(p)}" target="_blank" rel="noopener noreferrer" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 px-3 rounded-lg transition">Cotizar</a>
+          </div>
+        </div>
+      </article>`).join("");
+    document.querySelectorAll(".img-prod").forEach(img => cargarImg(img, PRODUCTOS[img.dataset.idx]));
+    document.querySelectorAll(".abrir").forEach(el => el.onclick = () => abrirModal(+el.dataset.idx));
+  }
+
+  function abrirModal(i) {
+    const p = PRODUCTOS[i];
+    cargarImg($("modal-img"), p);
+    $("modal-img").alt = p.titulo;
+    $("modal-cat").textContent = p.categoria;
+    $("modal-titulo").textContent = p.titulo;
+    $("modal-precio").textContent = p.precio;
+    $("modal-desc").textContent = p.descripcion;
+    $("modal-wa").href = enlaceWA(p);
+    $("modal").classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+  }
+  function cerrarModal() { $("modal").classList.add("hidden"); document.body.style.overflow = ""; }
+  function resetear() { categoriaActual = "Todos"; textoBusqueda = ""; $("buscador").value = ""; $("titulo-seccion").textContent = "Todos los productos"; renderFiltros(); renderProductos(); }
+
+  document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarModal(); });
+  $("buscador").addEventListener("input", e => { textoBusqueda = e.target.value; renderProductos(); });
+  $("wa-flotante").href = enlaceWA(null);
+  renderFiltros(); renderProductos();
+</script>
+</body>
+</html>
